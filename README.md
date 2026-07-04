@@ -1,192 +1,114 @@
-# Natural Language Project
+# Culinary Authorship Ensemble
 
-[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![PyTorch](https://img.shields.io/badge/PyTorch-Deep%20Learning-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
-[![Transformers](https://img.shields.io/badge/Hugging%20Face-Transformers-FFD21E?logo=huggingface&logoColor=black)](https://huggingface.co/docs/transformers/index)
-[![scikit-learn](https://img.shields.io/badge/scikit--learn-ML-F7931E?logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
-[![CI](https://img.shields.io/badge/CI-Smoke%20Check-2EA44F)](./.github/workflows/python-smoke-check.yml)
+> Authorship attribution for recipe text using heterogeneous NLP models, stacking, calibration, and targeted error analysis.
 
-Repository for the Instituto Superior Tecnico Natural Language course project on culinary authorship attribution.
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue)](https://www.python.org/)
+[![CI](https://github.com/jorgeflmendes/culinary-authorship-ensemble/actions/workflows/python-checks.yml/badge.svg)](https://github.com/jorgeflmendes/culinary-authorship-ensemble/actions/workflows/python-checks.yml)
 
-**Topics**  
-`natural-language-processing` `text-classification` `authorship-attribution` `ensemble-learning` `stacking` `transformers` `deberta` `pytorch` `lightgbm` `scikit-learn`
+This project predicts the author of a recipe from its text, ingredients, tags,
+and structured metadata. The final pipeline combines transformer, classical,
+and neural models because their complementary error patterns outperform any
+single model in isolation.
 
-## Highlight
-
-**Final 5-fold cross-validation accuracy: `96.30%`**
-
-This was the top reported result in that edition of the course.
+**Reported five-fold cross-validation accuracy: 96.30%.**
 
 ## Overview
 
-This project predicts the author (`chef_id`) of a recipe using recipe text, ingredients, tags, and metadata. The core idea is that no single model captures all useful signals equally well, so the final system combines heterogeneous learners through a stacked ensemble.
+The task contains 2,999 recipes from six chefs and uses stratified five-fold
+cross-validation. The system builds composite recipe representations, extracts
+structured and text features, trains heterogeneous base models, and combines
+their predictions through stacking, pairwise experts, and confidence
+calibration.
 
-The full written report is available at [artifacts/report/project-report.pdf](C:\Users\Jorge\Downloads\11\artifacts\report\project-report.pdf).
+The project demonstrates experimental ML design, representation engineering,
+model diversity, cross-validation, calibration, and systematic error analysis.
+The full methodology and reported results are documented in the
+[project report](artifacts/report/project-report.pdf).
 
-## Problem Setting
+## Academic Context
 
-According to the project report, the dataset contains:
+This project was developed as part of the **Natural Language** course unit at
+**Instituto Superior Técnico, University of Lisbon**.
 
-- `2,999` recipes
-- `6` chefs
-- class counts: `1533 (404)`, `3288 (451)`, `4470 (806)`, `5060 (534)`, `6357 (372)`, `8688 (432)`
-- `5`-fold stratified cross-validation
+This project explores authorship attribution, text classification, feature
+engineering, and ensemble learning for natural language processing.
 
-The task is evaluated primarily with accuracy, supported by precision, recall, F1-score, calibration error, confusion analysis, and ensemble diversity metrics.
+## Key Features
 
-## Method
+- Composite representations from title, description, steps, tags, and ingredients
+- Structured culinary and writing-style features
+- TF-IDF, DeBERTa-large embeddings, and GloVe-based inputs
+- SVM, LightGBM, MLP, CNN, and transformer model families
+- Stacked meta-model and soft-voting ensemble
+- Pairwise experts for recurring chef confusions
+- Isotonic confidence calibration
+- Cross-validation, confusion, diversity, and calibration analysis
 
-The pipeline combines several complementary representation and model families:
+## Architecture
 
-- composite recipe text built from title, description, steps, tags, and ingredients
-- transformer-formatted text with `[SEP]` boundaries between fields
-- handcrafted structured features for counts, lengths, temporal signals, culinary signatures, and style indicators
-- advanced text statistics such as word count, character count, average word length, and stopword ratio
-- TF-IDF over full recipe text and ingredients
-- DeBERTa-large semantic embeddings
-- GloVe-based CNN inputs
+```text
+Recipe data
+   |
+   +--> structured features --------> LightGBM / MLP
+   +--> TF-IDF text ----------------> SVM
+   +--> transformer text -----------> DeBERTa
+   +--> GloVe sequences ------------> CNN
+                                         |
+                                         v
+                           stacking + pairwise experts
+                                         |
+                                         v
+                              calibrated prediction
+```
 
-### Base Models
+Module responsibilities are documented in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-- `DeBERTa-large` fine-tuned with layer-wise learning-rate decay
-- `SVM` with RBF kernel
-- `LightGBM`
-- `MLP` with residual connections, LayerNorm, GELU, and dropout
-- enhanced `CNN` with depthwise-separable convolutions, squeeze-and-excitation blocks, and multi-head pooling
+## Tech Stack
 
-### Ensemble Design
+- Python 3.10+
+- PyTorch and Hugging Face Transformers
+- scikit-learn
+- LightGBM
+- NumPy, pandas, SciPy, and Matplotlib
 
-The final system follows a three-stage design described in the report:
-
-- stacked meta-model with soft voting over heterogeneous base predictions
-- pairwise disambiguation experts for the most confused chef pairs
-- isotonic calibration for better confidence reliability
-
-## Results
-
-The report shows that the final ensemble outperformed all individual models.
-
-| Model | Mean CV Accuracy |
-|---|---:|
-| DeBERTa-large | 93.26% |
-| LightGBM | 92.30% |
-| MLP | 90.43% |
-| CNN | 90.06% |
-| SVM | 87.13% |
-| **Ensemble** | **96.30%** |
-
-Key findings extracted from the report:
-
-- the ensemble improved on the best standalone model by `3.04` percentage points
-- DeBERTa-large was the strongest single model
-- SVM had the lowest individual accuracy but still contributed useful ensemble diversity
-- the hardest confusions were concentrated around chef pairs `1533/3288`, `8688/3288`, and `1533/8688`
-- pairwise disambiguation experts reached roughly `91%` to `93%` accuracy on ambiguous pairs
-
-### Calibration Snapshot
-
-Reported Expected Calibration Error (ECE):
-
-- `LightGBM`: `0.0091`
-- `DeBERTa`: `0.0220`
-- `SVM`: `0.0222`
-- `MLP`: `0.0539`
-- `CNN`: `0.0615`
-
-## Main Takeaways
-
-The central conclusion of the report is that ensemble quality depends on complementarity, not just on maximizing each model in isolation.
-
-- heterogeneous models provide useful error diversity
-- controlled feature separation can improve ensemble synergy
-- specialist experts help resolve recurring ambiguous chef pairs
-- calibration matters for trustworthy confidence scores
-
-## Repository Layout
+## Repository Structure
 
 ```text
 .
-|-- .github/
-|   `-- workflows/
-|       `-- python-smoke-check.yml
 |-- artifacts/
-|   |-- report/
-|   |   `-- project-report.pdf
-|   `-- submissions/
-|-- docs/
-|   |-- ARCHITECTURE.md
-|   `-- project-statement.pdf
+|   |-- report/             # Final project report
+|   `-- submissions/        # Parameters and generated experiment outputs
+|-- docs/                   # Architecture and project statement
 |-- src/
-|   |-- __init__.py
-|   |-- __main__.py
-|   |-- analysis.py
-|   |-- cli.py
-|   |-- config.py
-|   |-- features.py
-|   |-- modeling/
-|   |   |-- __init__.py
-|   |   |-- classical.py
-|   |   |-- ensemble.py
-|   |   |-- neural.py
-|   |   `-- transformer.py
-|   |-- models.py
-|   |-- pipeline.py
-|   |-- reporting.py
-|   |-- runtime.py
-|   |-- training.py
-|   `-- workflows/
-|       |-- __init__.py
-|       |-- cross_validation.py
-|       |-- evaluation.py
-|       `-- inference.py
-|-- .gitignore
-|-- code.py
+|   |-- modeling/           # Classical, neural, ensemble, and transformer models
+|   |-- workflows/          # Cross-validation, evaluation, and inference
+|   |-- features.py         # Feature engineering
+|   |-- analysis.py         # Diagnostics and error analysis
+|   `-- cli.py              # Package entrypoint
+|-- code.py                 # Compatibility entrypoint
 |-- pyproject.toml
-|-- README.md
 `-- requirements.txt
 ```
 
-## Module Design
-
-- `config.py`: project configuration and path conventions
-- `runtime.py`: shared runtime objects such as device selection and console output
-- `features.py`: feature engineering, preprocessing, and embedding preparation
-- `modeling/`: model implementations split by family
-- `models.py`: public modeling API
-- `workflows/`: pipeline workflows split by stage
-- `training.py`: public workflow API
-- `analysis.py`: evaluation, diagnostics, and error analysis
-- `reporting.py`: experiment reporting utilities
-- `pipeline.py` and `cli.py`: public execution entrypoints
-
 ## Getting Started
 
-### 1. Create a virtual environment
+Create an environment and install dependencies:
 
 ```bash
+git clone https://github.com/jorgeflmendes/culinary-authorship-ensemble.git
+cd culinary-authorship-ensemble
 python -m venv .venv
-.venv\Scripts\activate
+python -m pip install -r requirements.txt
 ```
 
-### 2. Install dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-### 3. Place the required input files
-
-Add the following files to the project root:
+Place the course-provided input files in the repository root:
 
 - `train.csv`
 - `test-no-labels.csv`
 - `glove.42B.300d.txt`
 
-Optional:
-
-- `best_full_ensemble_params.json` in [artifacts/submissions](C:\Users\Jorge\Downloads\11\artifacts\submissions)
-
-## Usage
+Optional ensemble parameters belong under `artifacts/submissions/`.
 
 Train the pipeline:
 
@@ -194,25 +116,62 @@ Train the pipeline:
 python code.py
 ```
 
-Train and generate test predictions:
+Train and generate predictions:
 
 ```bash
 python code.py --predict
 ```
 
-Package entrypoint:
+The package entrypoint is also available:
 
 ```bash
 python -m src
 ```
 
-## Outputs
+Generated caches, checkpoints, models, reports, and predictions use relative
+paths under `artifacts/submissions/`.
 
-Generated assets are stored under [artifacts](C:\Users\Jorge\Downloads\11\artifacts):
+## Running Tests
 
-- `artifacts/report/project-report.pdf` for the final written report
-- `artifacts/submissions/cache/` for reusable cached intermediate outputs
-- `artifacts/submissions/checkpoints/` for transformer checkpoints
-- `artifacts/submissions/models/` for trained full-dataset models
-- `artifacts/submissions/training_report.txt` for the experiment report generated by the code
-- `artifacts/submissions/predictions.csv` for final test predictions
+The repository does not currently include a behavioral test suite or the
+course dataset required for an end-to-end CI run. GitHub Actions performs a
+portable syntax-compilation check over `src/` and `code.py`.
+
+## Results
+
+Results reported in the project report:
+
+| Model | Mean CV Accuracy |
+| --- | ---: |
+| DeBERTa-large | 93.26% |
+| LightGBM | 92.30% |
+| MLP | 90.43% |
+| CNN | 90.06% |
+| SVM | 87.13% |
+| **Ensemble** | **96.30%** |
+
+The ensemble improved over the strongest standalone model by 3.04 percentage
+points. Reported expected calibration error ranged from `0.0091` for LightGBM
+to `0.0615` for the CNN, motivating explicit calibration analysis.
+
+## Limitations
+
+- The course dataset and external GloVe file are not distributed here.
+- Full training is computationally expensive and is not run in CI.
+- Results are tied to the documented cross-validation protocol.
+- The repository currently has no standalone license.
+- Model behavior may reflect biases in the small, closed-domain dataset.
+
+## Roadmap
+
+- Add synthetic unit fixtures for feature and pipeline tests
+- Record deterministic seeds, environment versions, and hardware details
+- Add confusion-matrix and calibration visuals
+- Provide a lightweight inference-only example
+- Add a model card covering data scope and failure modes
+
+## Usage Note
+
+This repository is published for technical review and educational reference.
+Dataset access and reuse remain subject to the original course terms. No
+standalone license is currently included.
