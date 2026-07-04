@@ -46,19 +46,25 @@ engineering, and ensemble learning for natural language processing.
 
 ## Architecture
 
-```text
-Recipe data
-   |
-   +--> structured features --------> LightGBM / MLP
-   +--> TF-IDF text ----------------> SVM
-   +--> transformer text -----------> DeBERTa
-   +--> GloVe sequences ------------> CNN
-                                         |
-                                         v
-                           stacking + pairwise experts
-                                         |
-                                         v
-                              calibrated prediction
+```mermaid
+flowchart LR
+    DATA["Recipe data"] --> REPR["Composite representation"]
+    REPR --> STRUCT["Structured features"]
+    REPR --> TFIDF["TF-IDF text"]
+    REPR --> TRANS["Transformer text"]
+    REPR --> GLOVE["GloVe sequences"]
+
+    STRUCT --> LGBM["LightGBM / MLP"]
+    TFIDF --> SVM["SVM"]
+    TRANS --> DEBERTA["DeBERTa"]
+    GLOVE --> CNN["CNN"]
+
+    LGBM --> ENSEMBLE["Stacking + pairwise experts"]
+    SVM --> ENSEMBLE
+    DEBERTA --> ENSEMBLE
+    CNN --> ENSEMBLE
+    ENSEMBLE --> CAL["Calibration"]
+    CAL --> PRED["Author prediction"]
 ```
 
 Module responsibilities are documented in

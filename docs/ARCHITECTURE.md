@@ -1,39 +1,99 @@
-# Architecture Notes
+# Culinary Authorship Ensemble Architecture
 
-## Design Goals
+This document describes the maintained `src/` package boundaries for the
+recipe-authorship attribution pipeline.
 
-The repository is organized around a professional `src/` layout and separates public responsibilities into focused modules:
+## Pipeline Overview
 
-- `config`: central project settings and deterministic paths
-- `runtime`: shared runtime objects such as console and device selection
-- `features`: preprocessing, cleaning, feature engineering, and embeddings
-- `modeling`: model implementations grouped by family
-- `models`: public modeling API
-- `workflows`: orchestration split by pipeline stage
-- `training`: public workflow API
-- `analysis`: diagnostics, calibration analysis, and error inspection
-- `reporting`: text-based experiment reporting
-- `pipeline` and `cli`: public entrypoints
+```mermaid
+flowchart LR
+    CSV["Course CSV files"] --> LOAD["Data loading"]
+    LOAD --> PREP["Cleaning and composite text"]
+    PREP --> FEATURES["Feature families"]
 
-## Migration Strategy
+    FEATURES --> STRUCT["Structured culinary and style features"]
+    FEATURES --> TFIDF["TF-IDF vectors"]
+    FEATURES --> TRANS["Transformer embeddings / fine-tuning inputs"]
+    FEATURES --> GLOVE["GloVe token sequences"]
 
-The original implementation was a single large pipeline file. The project has now been extracted into real thematic modules for configuration, features, models, training, analysis, and reporting.
+    STRUCT --> CLASSICAL["LightGBM / MLP"]
+    TFIDF --> SVM["SVM"]
+    TRANS --> DEBERTA["DeBERTa"]
+    GLOVE --> CNN["CNN"]
 
-## Current Package Shape
+    CLASSICAL --> META["Stacked meta-model"]
+    SVM --> META
+    DEBERTA --> META
+    CNN --> META
+    META --> PAIRWISE["Pairwise ambiguity experts"]
+    PAIRWISE --> CAL["Isotonic calibration"]
+    CAL --> OUTPUT["Predictions and reports"]
+```
 
-- `modeling/classical.py`: SVM and LightGBM helpers
-- `modeling/ensemble.py`: calibration and ambiguity experts
-- `modeling/neural.py`: MLP and CNN architectures plus training helpers
-- `modeling/transformer.py`: transformer datasets and transformer training utilities
-- `workflows/cross_validation.py`: out-of-fold generation and fold training
-- `workflows/evaluation.py`: stacked meta-model evaluation
-- `workflows/inference.py`: full-dataset training and final prediction generation
+The architecture intentionally uses heterogeneous base learners because their
+errors are not identical. The final prediction path is ensemble-first rather
+than centered on a single model family.
 
-## Future Hardening
+## Cross-Validation Flow
 
-Recommended next steps:
+```mermaid
+sequenceDiagram
+    participant CLI
+    participant CV as Cross-validation workflow
+    participant Features
+    participant Models
+    participant Ensemble
+    participant Reports
 
-- add automated tests for data parsing and feature generation
-- add typed configuration objects
-- split training and inference pipelines into smaller services
-- add benchmark snapshots and ablation reports
+    CLI->>CV: run training protocol
+    CV->>Features: build fold-safe representations
+    Features-->>CV: train/validation matrices
+    CV->>Models: train base learners per fold
+    Models-->>CV: out-of-fold predictions
+    CV->>Ensemble: train stacker and experts
+    Ensemble-->>CV: calibrated predictions
+    CV->>Reports: metrics, confusion, diversity, calibration
+```
+
+Fold-safe feature construction is the critical boundary: validation examples
+must not influence training-time transformations or model fitting.
+
+## Component Responsibilities
+
+| Component | Responsibility | Boundary |
+| --- | --- | --- |
+| `config` | Paths, constants, and runtime defaults | Keeps machine-specific configuration out of model code |
+| `features.py` | Text cleaning, representation building, structured features, embeddings | Does not train classifiers |
+| `modeling/classical.py` | SVM and LightGBM helpers | Owns classical model setup only |
+| `modeling/neural.py` | MLP and CNN models plus training helpers | Does not own cross-validation policy |
+| `modeling/transformer.py` | Transformer datasets and training utilities | Isolates Hugging Face integration |
+| `modeling/ensemble.py` | Stacking, soft voting, pairwise experts, calibration | Consumes base-model predictions |
+| `workflows/cross_validation.py` | Fold orchestration and out-of-fold generation | Owns experiment protocol |
+| `workflows/inference.py` | Full-data training and final prediction generation | Consumes validated pipeline components |
+| `analysis.py` | Diagnostics, calibration, confusion, and error analysis | Read-only over predictions and metadata |
+
+## Artifact Boundary
+
+```mermaid
+flowchart TB
+    INPUTS["train.csv / test-no-labels.csv / GloVe"] --> PIPE["Pipeline code"]
+    PIPE --> CACHE["Local caches and checkpoints"]
+    PIPE --> SUBMISSIONS["Submission artifacts"]
+    PIPE --> REPORTS["Metrics and analysis outputs"]
+
+    CACHE -. "ignored or externally supplied" .-> PIPE
+    REPORT["Final project report"] -. "documents validated results" .-> REPORTS
+```
+
+Datasets, embeddings, caches, checkpoints, and generated outputs are not part
+of the importable package contract. This keeps repository review focused on the
+pipeline and prevents large or restricted artifacts from becoming source code.
+
+## Architectural Constraints
+
+- The course dataset and external GloVe file are not distributed here.
+- Full training is computationally expensive and is not run in CI.
+- Reported results are tied to the documented five-fold cross-validation
+  protocol.
+- Model outputs can reflect biases and leakage risks if the fold boundary is
+  violated; new features should be added through fold-safe workflows.
