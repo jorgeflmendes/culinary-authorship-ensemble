@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  Combines DeBERTa-large, LightGBM, SVM, MLP, and CNN with pairwise experts and isotonic calibration â€” 96.30% 5-fold cross-validation accuracy across six chefs.
+  Combines DeBERTa-large, LightGBM, SVM, MLP, and CNN with pairwise experts and isotonic calibration — 96.30% 5-fold cross-validation accuracy across six chefs.
 </p>
 
 <p align="center">
@@ -16,10 +16,10 @@
 </p>
 
 <p align="center">
-  <a href="#overview">Overview</a> Â·
-  <a href="#results">Results</a> Â·
-  <a href="#architecture">Architecture</a> Â·
-  <a href="#getting-started">Getting started</a> Â·
+  <a href="#overview">Overview</a> ·
+  <a href="#results">Results</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#getting-started">Getting started</a> ·
   <a href="#limitations">Limitations</a>
 </p>
 
@@ -138,7 +138,7 @@ GitHub Actions runs a portable syntax-compilation check over `src/` and `code.py
 
 ## Project origins
 
-Developed for the **Natural Language** course at Instituto Superior TÃ©cnico, University of Lisbon.
+Developed for the **Natural Language** course at Instituto Superior Técnico, University of Lisbon.
 
 ## Usage note
 
