@@ -1,48 +1,57 @@
-# Culinary Authorship Ensemble
+<h1 align="center">Culinary Authorship Ensemble</h1>
 
-> Authorship attribution for recipe text using heterogeneous NLP models, stacking, calibration, and targeted error analysis.
+<p align="center">
+  <strong>Recipe authorship attribution using heterogeneous NLP models, stacking, and calibration.</strong>
+</p>
 
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue)](https://www.python.org/)
-[![CI](https://github.com/jorgeflmendes/culinary-authorship-ensemble/actions/workflows/python-checks.yml/badge.svg)](https://github.com/jorgeflmendes/culinary-authorship-ensemble/actions/workflows/python-checks.yml)
+<p align="center">
+  Combines DeBERTa-large, LightGBM, SVM, MLP, and CNN with pairwise experts and isotonic calibration â€” 96.30% 5-fold cross-validation accuracy across six chefs.
+</p>
 
-This project predicts the author of a recipe from its text, ingredients, tags,
-and structured metadata. The final pipeline combines transformer, classical,
-and neural models because their complementary error patterns outperform any
-single model in isolation.
+<p align="center">
+  <a href="https://github.com/jorgeflmendes/culinary-authorship-ensemble/actions/workflows/python-checks.yml"><img src="https://github.com/jorgeflmendes/culinary-authorship-ensemble/actions/workflows/python-checks.yml/badge.svg" alt="CI status"></a>
+  <img src="https://img.shields.io/badge/Python-3.10%2B-20201D" alt="Python 3.10 or newer">
+  <img src="https://img.shields.io/badge/5--Fold%20CV-96.30%25-B45309" alt="96.30% 5-fold CV accuracy">
+  <img src="https://img.shields.io/badge/Stack-PyTorch%20%2B%20LightGBM-20201D" alt="PyTorch and LightGBM">
+</p>
 
-**Reported five-fold cross-validation accuracy: 96.30%.**
+<p align="center">
+  <a href="#overview">Overview</a> Â·
+  <a href="#results">Results</a> Â·
+  <a href="#architecture">Architecture</a> Â·
+  <a href="#getting-started">Getting started</a> Â·
+  <a href="#limitations">Limitations</a>
+</p>
 
 ## Overview
 
-The task contains 2,999 recipes from six chefs and uses stratified five-fold
-cross-validation. The system builds composite recipe representations, extracts
-structured and text features, trains heterogeneous base models, and combines
-their predictions through stacking, pairwise experts, and confidence
-calibration.
+This project predicts the author of a recipe from its title, description, steps, ingredients, tags, and structured metadata across 2,999 recipes from six chefs using stratified five-fold cross-validation. Complementary transformer, classical, and neural base models are combined through stacking, pairwise experts for recurring chef confusions, and isotonic confidence calibration.
 
-The project demonstrates experimental ML design, representation engineering,
-model diversity, cross-validation, calibration, and systematic error analysis.
-The full methodology and reported results are documented in the
-[project report](artifacts/report/project-report.pdf).
+Full methodology and diagnostics are documented in the [project report](artifacts/report/project-report.pdf).
 
-## Academic Context
+## Results
 
-This project was developed as part of the **Natural Language** course unit at
-**Instituto Superior Técnico, University of Lisbon**.
+Stratified five-fold cross-validation results from the project report:
 
-This project explores authorship attribution, text classification, feature
-engineering, and ensemble learning for natural language processing.
+| Model | Mean CV Accuracy |
+| --- | ---: |
+| DeBERTa-large | 93.26% |
+| LightGBM | 92.30% |
+| MLP | 90.43% |
+| CNN | 90.06% |
+| SVM | 87.13% |
+| **Ensemble** | **96.30%** |
 
-## Key Features
+The stacked ensemble improves over the strongest single model by 3.04 percentage points. Expected calibration error ranged from `0.0091` (LightGBM) to `0.0615` (CNN), motivating explicit isotonic calibration.
+
+## Key features
 
 - Composite representations from title, description, steps, tags, and ingredients
 - Structured culinary and writing-style features
-- TF-IDF, DeBERTa-large embeddings, and GloVe-based inputs
-- SVM, LightGBM, MLP, CNN, and transformer model families
-- Stacked meta-model and soft-voting ensemble
-- Pairwise experts for recurring chef confusions
-- Isotonic confidence calibration
-- Cross-validation, confusion, diversity, and calibration analysis
+- TF-IDF, DeBERTa-large embeddings, and GloVe-based sequence inputs
+- SVM, LightGBM, MLP, CNN, and transformer base learners
+- Stacked meta-model, soft-voting ensemble, and pairwise experts
+- Isotonic confidence calibration, confusion analysis, and model-diversity diagnostics
 
 ## Architecture
 
@@ -67,18 +76,9 @@ flowchart LR
     CAL --> PRED["Author prediction"]
 ```
 
-Module responsibilities are documented in
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for module responsibilities.
 
-## Tech Stack
-
-- Python 3.10+
-- PyTorch and Hugging Face Transformers
-- scikit-learn
-- LightGBM
-- NumPy, pandas, SciPy, and Matplotlib
-
-## Repository Structure
+## Repository structure
 
 ```text
 .
@@ -97,9 +97,7 @@ Module responsibilities are documented in
 `-- requirements.txt
 ```
 
-## Getting Started
-
-Create an environment and install dependencies:
+## Getting started
 
 ```bash
 git clone https://github.com/jorgeflmendes/culinary-authorship-ensemble.git
@@ -116,68 +114,32 @@ Place the course-provided input files in the repository root:
 
 Optional ensemble parameters belong under `artifacts/submissions/`.
 
-Train the pipeline:
+Train the pipeline or train and generate predictions:
 
 ```bash
 python code.py
-```
-
-Train and generate predictions:
-
-```bash
 python code.py --predict
-```
-
-The package entrypoint is also available:
-
-```bash
+# Or via the package entrypoint:
 python -m src
 ```
 
-Generated caches, checkpoints, models, reports, and predictions use relative
-paths under `artifacts/submissions/`.
+Generated caches, checkpoints, models, reports, and predictions are written under `artifacts/submissions/`.
 
-## Running Tests
+## Verification
 
-The repository does not currently include a behavioral test suite or the
-course dataset required for an end-to-end CI run. GitHub Actions performs a
-portable syntax-compilation check over `src/` and `code.py`.
-
-## Results
-
-Results reported in the project report:
-
-| Model | Mean CV Accuracy |
-| --- | ---: |
-| DeBERTa-large | 93.26% |
-| LightGBM | 92.30% |
-| MLP | 90.43% |
-| CNN | 90.06% |
-| SVM | 87.13% |
-| **Ensemble** | **96.30%** |
-
-The ensemble improved over the strongest standalone model by 3.04 percentage
-points. Reported expected calibration error ranged from `0.0091` for LightGBM
-to `0.0615` for the CNN, motivating explicit calibration analysis.
+GitHub Actions runs a portable syntax-compilation check over `src/` and `code.py`. Full end-to-end training is not executed in CI because the course dataset and GloVe vectors are excluded from version control.
 
 ## Limitations
 
-- The course dataset and external GloVe file are not distributed here.
-- Full training is computationally expensive and is not run in CI.
-- Results are tied to the documented cross-validation protocol.
-- The repository currently has no standalone license.
-- Model behavior may reflect biases in the small, closed-domain dataset.
+- The course dataset and external GloVe file are not distributed in this repository.
+- Full training is computationally expensive and tied to the documented 5-fold protocol.
+- Model behavior reflects the small, closed six-chef dataset.
+- No standalone open-source license is currently included.
 
-## Roadmap
+## Project origins
 
-- Add synthetic unit fixtures for feature and pipeline tests
-- Record deterministic seeds, environment versions, and hardware details
-- Add confusion-matrix and calibration visuals
-- Provide a lightweight inference-only example
-- Add a model card covering data scope and failure modes
+Developed for the **Natural Language** course at Instituto Superior TÃ©cnico, University of Lisbon.
 
-## Usage Note
+## Usage note
 
-This repository is published for technical review and educational reference.
-Dataset access and reuse remain subject to the original course terms. No
-standalone license is currently included.
+Published for technical review and educational reference. Dataset access and reuse remain subject to the original course terms.
